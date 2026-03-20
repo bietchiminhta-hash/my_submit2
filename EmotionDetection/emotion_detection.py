@@ -1,32 +1,47 @@
+import requests
+
 def emotion_detector(text_to_analyze):
 
-    text = text_to_analyze.lower()
+    url = "https://sn-watson-emotion.labs.skills.network/v1/watson.runtime.nlp.v1/NlpService/EmotionPredict"
 
-    # Fake scores (để tránh lỗi API)
-    emotions = {
-        "anger": 0,
-        "disgust": 0,
-        "fear": 0,
-        "joy": 0,
-        "sadness": 0
+    headers = {
+        "grpc-metadata-mm-model-id": "emotion_aggregated-workflow_lang_en_stock"
     }
 
-    if "happy" in text:
-        emotions["joy"] = 1
-    elif "angry" in text:
-        emotions["anger"] = 1
-    elif "sad" in text:
-        emotions["sadness"] = 1
-    elif "scared" in text:
-        emotions["fear"] = 1
-    elif "disgust" in text:
-        emotions["disgust"] = 1
+    input_json = {
+        "raw_document": {
+            "text": text_to_analyze
+        }
+    }
 
-    # tìm dominant emotion
-    dominant = max(emotions, key=emotions.get)
-    emotions["dominant_emotion"] = dominant
+    response = requests.post(url, json=input_json, headers=headers)
 
-    return emotions
+    if response.status_code == 200:
+        formatted_response = response.json()
+
+        emotions = formatted_response['emotionPredictions'][0]['emotion']
+
+        result = {
+            "anger": emotions['anger'],
+            "disgust": emotions['disgust'],
+            "fear": emotions['fear'],
+            "joy": emotions['joy'],
+            "sadness": emotions['sadness']
+        }
+
+        # dominant emotion
+        result["dominant_emotion"] = max(result, key=result.get)
+
+        return result
+    else:
+        return {
+            "anger": None,
+            "disgust": None,
+            "fear": None,
+            "joy": None,
+            "sadness": None,
+            "dominant_emotion": None
+        }
 result = emotion_detector("I am very happy today")
 
 print(f"For the given statement, the system response is {result}. "
